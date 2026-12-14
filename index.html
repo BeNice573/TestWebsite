@@ -3,23 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Neon ge - Admin &amp; Supabase Terminal</title>
+    <title>Termin-Planer & Admin Übersicht</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
         body {
             background-color: #0f172a; color: #f8fafc;
             display: flex; flex-direction: column; align-items: center;
-            min-height: 100vh; padding: 20px; gap: 16px;
+            min-height: 100vh; padding: 20px; gap: 18px;
         }
-        h1 { color: #38bdf8; text-shadow: 0 0 10px rgba(56, 189, 248, 0.4); }
+        h1 { color: #38bdf8; text-shadow: 0 0 10px rgba(56, 189, 248, 0.35); text-align: center; }
         .card {
-            background: #1e293b; border: 1px solid #334155; border-radius: 10px;
-            padding: 20px; width: 100%; max-width: 720px;
+            background: #1e293b; border: 1px solid #334155; border-radius: 12px;
+            padding: 20px; width: 100%; max-width: 780px; box-shadow: 0 10px 25px rgba(0,0,0,0.3);
         }
-        .login-card { max-width: 380px; }
-        label { display: block; font-size: 0.9rem; color: #cbd5e1; margin-top: 10px; }
-        input, textarea {
+        .login-card { max-width: 400px; }
+        label { display: block; font-size: 0.9rem; color: #cbd5e1; margin-top: 12px; }
+        input {
             width: 100%; padding: 10px; margin-top: 6px; border-radius: 6px;
             border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 0.95rem;
         }
@@ -31,232 +31,439 @@
         button:hover { background-color: #7dd3fc; }
         button.secondary { background-color: #334155; color: #f8fafc; }
         button.secondary:hover { background-color: #475569; }
+        button.success { background-color: #4ade80; color: #052e16; }
+        button.success:hover { background-color: #86efac; }
+        button.danger { background-color: #f43f5e; color: #fff; padding: 5px 10px; font-size: 0.8rem; margin-top: 0; }
         .hidden { display: none !important; }
-        #status-msg { margin-top: 10px; font-size: 0.9rem; color: #fbbf24; }
+        #status-msg, #save-msg { margin-top: 10px; font-size: 0.9rem; color: #fbbf24; }
 
         .topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-        .badge { background: #f43f5e; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; }
+        .badge { background: #f43f5e; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; margin-left: 6px; }
 
-        #game-wrap { display: flex; flex-direction: column; align-items: center; }
-        #game-container { position: relative; border: 2px solid #38bdf8; border-radius: 8px; overflow: hidden; margin-top: 8px; }
-        canvas { display: block; background: #0f172a; }
-        #ui-overlay {
-            position: absolute; inset: 0; background: rgba(15, 23, 42, 0.85);
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        /* Kalender Styles */
+        .cal-header {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;
+        }
+        .cal-header button { margin-top: 0; padding: 6px 14px; }
+        .cal-grid {
+            display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center;
+        }
+        .cal-weekday {
+            font-size: 0.8rem; font-weight: bold; color: #94a3b8; padding-bottom: 6px;
+        }
+        .cal-day {
+            background: #0f172a; border: 1px solid #334155; border-radius: 8px;
+            padding: 12px 4px; cursor: pointer; font-weight: 600; transition: 0.12s;
+            user-select: none;
+        }
+        .cal-day:hover { border-color: #38bdf8; }
+        .cal-day.empty { background: transparent; border: none; cursor: default; }
+        .cal-day.selected {
+            background: #38bdf8; color: #0f172a; border-color: #38bdf8;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
+        }
+        .selected-chips {
+            display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px;
+        }
+        .chip {
+            background: #0f172a; border: 1px solid #38bdf8; color: #7dd3fc;
+            padding: 4px 10px; border-radius: 999px; font-size: 0.85rem;
         }
 
-        /* Supabase Terminal */
-        .term-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-        .term-title { color: #4ade80; font-family: monospace; font-weight: bold; }
-        textarea.sql-input {
-            font-family: monospace; min-height: 85px; resize: vertical;
+        /* Admin Bereich */
+        .admin-card { border: 2px solid #f43f5e; }
+        .admin-card h2 { color: #f43f5e; margin-bottom: 14px; }
+        .admin-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+        @media (min-width: 700px) { .admin-grid { grid-template-columns: 1fr 1fr; } }
+        .stat-box {
+            background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 14px;
         }
-        pre#term-output {
-            margin-top: 12px; background: #020617; border: 1px solid #1e293b;
-            border-radius: 6px; padding: 12px; font-family: monospace; font-size: 0.85rem;
-            color: #a7f3d0; max-height: 260px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+        .stat-box h3 { font-size: 1rem; color: #38bdf8; margin-bottom: 10px; }
+        .rank-row { margin-bottom: 10px; }
+        .rank-top { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 4px; }
+        .bar-bg { background: #1e293b; height: 8px; border-radius: 4px; overflow: hidden; }
+        .bar-fill { background: #4ade80; height: 100%; }
+        .user-row {
+            border-bottom: 1px solid #1e293b; padding: 8px 0; font-size: 0.88rem;
         }
+        .user-row:last-child { border-bottom: none; }
     </style>
 </head>
 <body>
 
-    <h1>NEON DODGE</h1>
+    <h1>TERMIN-PLANER</h1>
 
-    <!-- NUR ADMIN-LOGIN -->
+    <!-- 1. LOGIN / REGISTRIERUNG FÜR ALLE -->
     <div id="login-section" class="card login-card">
-        <h2>Admin Login</h2>
-        <label for="email">Admin E-Mail</label>
-        <input type="email" id="email" placeholder="admin@gmail.com" required>
-        <label for="password">Passwort</label>
+        <h2>Anmelden oder Registrieren</h2>
+        <label for="email">E-Mail-Adresse</label>
+        <input type="email" id="email" placeholder="name@beispiel.de" required>
+        <label for="password">Passwort (min. 6 Zeichen)</label>
         <input type="password" id="password" placeholder="••••••••" required>
         <button id="login-btn" style="width: 100%;">Einloggen</button>
+        <button id="signup-btn" class="secondary" style="width: 100%;">Neues Konto erstellen</button>
         <p id="status-msg"></p>
     </div>
 
-    <!-- BEREICH NACH LOGIN -->
-    <div id="admin-area" class="hidden" style="width: 100%; max-width: 720px; display: flex; flex-direction: column; gap: 16px;">
+    <!-- 2. HAUPTBEREICH NACH LOGIN -->
+    <div id="app-area" class="hidden" style="width: 100%; max-width: 780px; display: flex; flex-direction: column; gap: 18px;">
 
         <div class="card topbar">
             <div>
-                <span id="user-label" style="color: #cbd5e1;"></span>
-                <span class="badge">ADMIN</span>
+                <span id="user-label" style="color: #cbd5e1; font-weight: 600;"></span>
+                <span id="admin-badge" class="badge hidden">ADMIN</span>
             </div>
             <button id="logout-btn" class="secondary" style="margin-top: 0;">Logout</button>
         </div>
 
-        <!-- KLEINES TEST-GAME -->
-        <div class="card" id="game-wrap">
-            <div style="display: flex; justify-content: space-between; width: 400px; max-width: 100%; font-weight: bold;">
-                <span>Score: <span id="score">0</span></span>
-                <span>Highscore: <span id="highscore">0</span></span>
+        <!-- KALENDER ZUM AUSWÄHLEN -->
+        <div class="card">
+            <h2 style="margin-bottom: 6px;">Wähle deine möglichen Tage aus</h2>
+            <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 16px;">
+                Klicke die Tage im Kalender an und drücke danach auf <b>Absenden</b>.
+            </p>
+
+            <div class="cal-header">
+                <button id="prev-month" class="secondary">< Zurück</button>
+                <h3 id="cal-month-label">Monat Jahr</h3>
+                <button id="next-month" class="secondary">Weiter ></button>
             </div>
-            <div id="game-container">
-                <canvas id="gameCanvas" width="400" height="420"></canvas>
-                <div id="ui-overlay">
-                    <h3 id="overlay-title" style="margin-bottom: 12px;">Bereit?</h3>
-                    <button id="start-btn" style="margin-top: 0;">Starten</button>
-                </div>
+
+            <div class="cal-grid">
+                <div class="cal-weekday">Mo</div>
+                <div class="cal-weekday">Di</div>
+                <div class="cal-weekday">Mi</div>
+                <div class="cal-weekday">Do</div>
+                <div class="cal-weekday">Fr</div>
+                <div class="cal-weekday">Sa</div>
+                <div class="cal-weekday">So</div>
             </div>
+            <div id="cal-days" class="cal-grid" style="margin-top: 6px;"></div>
+
+            <div id="selected-chips" class="selected-chips"></div>
+
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;">
+                <button id="submit-dates-btn" class="success">Absenden & Speichern</button>
+                <button id="clear-dates-btn" class="secondary">Auswahl leeren</button>
+            </div>
+            <p id="save-msg"></p>
         </div>
 
-        <!-- SUPABASE TERMINAL -->
-        <div class="card">
-            <div class="term-header">
-                <span class="term-title">&gt;_ SUPABASE SQL TERMINAL</span>
-                <button id="clear-term-btn" class="secondary" style="margin-top: 0; padding: 6px 12px; font-size: 0.8rem;">Output leeren</button>
+        <!-- 3. ADMIN ÜBERSICHT (NUR FÜR ADMIN SICHTBAR & DURCH RLS GESCHÜTZT) -->
+        <div id="admin-section" class="card admin-card hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <h2 style="margin-bottom: 0;">Admin-Auswertung</h2>
+                <button id="refresh-admin-btn" class="secondary" style="margin-top: 0;">Aktualisieren</button>
             </div>
-            <label for="sql-input">SQL-Befehl (z. B. <code>select now();</code> oder <code>select * from pg_tables where schemaname = 'public';</code>)</label>
-            <textarea id="sql-input" class="sql-input" placeholder="select now();"></textarea>
-            <button id="run-sql-btn">Befehl ausführen</button>
-            <pre id="term-output">// Bereit für SQL-Befehle auf Supabase...</pre>
+
+            <div class="admin-grid">
+                <!-- TOP TAGE -->
+                <div class="stat-box">
+                    <h3>Beliebteste Tage (Ranking)</h3>
+                    <div id="top-days-list">Lade Daten...</div>
+                </div>
+
+                <!-- WER HAT WAS GEWÄHLT -->
+                <div class="stat-box">
+                    <h3>Übersicht nach Usern</h3>
+                    <div id="users-overview-list">Lade Daten...</div>
+                </div>
+            </div>
         </div>
 
     </div>
 
     <script>
         // ==========================================
-        // HIER DEINE DATEN EINTRAGEN:
+        // DEINE SUPABASE DATEN:
         // ==========================================
         const SUPABASE_URL = 'https://mpmqaiovxedoccwxyhaq.supabase.co';
-        const SUPABASE_ANON_KEY = 'sb_publishable_o_ZDkBHN39oVw_geg5y5Jw_6vdb58uA';
+        const SUPABASE_ANON_KEY = 'HIER-DEINEN-SB_PUBLISHABLE_KEY-EINTRAGEN';
         const ADMIN_EMAIL = 'benny2.neissi@gmail.com';
         // ==========================================
 
         const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         const loginSection = document.getElementById('login-section');
-        const adminArea = document.getElementById('admin-area');
+        const appArea = document.getElementById('app-area');
+        const adminSection = document.getElementById('admin-section');
+        const adminBadge = document.getElementById('admin-badge');
         const statusMsg = document.getElementById('status-msg');
+        const saveMsg = document.getElementById('save-msg');
         const userLabel = document.getElementById('user-label');
-        const termOutput = document.getElementById('term-output');
 
+        let currentUser = null;
+        let isAdmin = false;
+        let selectedDates = new Set();
+
+        // Kalender-Status (startet im aktuellen Monat)
+        const now = new Date();
+        let viewYear = now.getFullYear();
+        let viewMonth = now.getMonth();
+
+        // ================= AUTH =================
         document.getElementById('login-btn').addEventListener('click', async () => {
             const email = document.getElementById('email').value.trim();
             const password = document.getElementById('password').value;
-            statusMsg.textContent = 'Prüfe Admin-Zugang...';
+            statusMsg.textContent = 'Logge ein...';
 
             const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
             if (error) {
-                statusMsg.textContent = 'Fehler: ' + error.message;
+                statusMsg.textContent = 'Login-Fehler: ' + error.message;
                 return;
             }
-            await verifyAdminSession();
+            await initSession();
+        });
+
+        document.getElementById('signup-btn').addEventListener('click', async () => {
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            statusMsg.textContent = 'Erstelle Konto...';
+
+            const { data, error } = await supabaseClient.auth.signUp({
+                email,
+                password,
+                options: { emailRedirectTo: window.location.href }
+            });
+
+            if (error) {
+                statusMsg.textContent = 'Fehler: ' + error.message;
+            } else if (data.session) {
+                await initSession();
+            } else {
+                statusMsg.style.color = '#4ade80';
+                statusMsg.textContent = 'Konto erstellt! Bitte bestätige kurz deine E-Mail und logge dich ein.';
+            }
         });
 
         document.getElementById('logout-btn').addEventListener('click', async () => {
             await supabaseClient.auth.signOut();
-            await verifyAdminSession();
+            selectedDates.clear();
+            await initSession();
         });
 
-        async function verifyAdminSession() {
+        async function initSession() {
             const { data: { user } } = await supabaseClient.auth.getUser();
-            const isValidAdmin = user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+            currentUser = user;
 
-            if (isValidAdmin) {
-                loginSection.classList.add('hidden');
-                adminArea.classList.remove('hidden');
-                userLabel.textContent = user.email;
-                statusMsg.textContent = '';
-            } else {
-                if (user) await supabaseClient.auth.signOut();
+            if (!user) {
                 loginSection.classList.remove('hidden');
-                adminArea.classList.add('hidden');
+                appArea.classList.add('hidden');
+                return;
             }
-        }
 
-        // Supabase SQL Terminal ausführen
-        document.getElementById('run-sql-btn').addEventListener('click', async () => {
-            const query = document.getElementById('sql-input').value.trim();
-            if (!query) return;
+            loginSection.classList.add('hidden');
+            appArea.classList.remove('hidden');
+            userLabel.textContent = user.email;
+            statusMsg.textContent = '';
 
-            termOutput.textContent = '$ ' + query + '\nWarte auf Supabase...';
-
-            const { data, error } = await supabaseClient.rpc('exec_sql', { query });
-            if (error) {
-                termOutput.textContent = '$ ' + query + '\n[FEHLER] ' + error.message;
+            isAdmin = user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+            if (isAdmin) {
+                adminBadge.classList.remove('hidden');
+                adminSection.classList.remove('hidden');
             } else {
-                termOutput.textContent = '$ ' + query + '\n' + JSON.stringify(data, null, 2);
-            }
-        });
-
-        document.getElementById('clear-term-btn').addEventListener('click', () => {
-            termOutput.textContent = '// Output geleert.';
-        });
-
-        verifyAdminSession();
-
-        // ================= MINI GAME =================
-        const canvas = document.getElementById('gameCanvas');
-        const ctx = canvas.getContext('2d');
-        const overlay = document.getElementById('ui-overlay');
-        const overlayTitle = document.getElementById('overlay-title');
-        const startBtn = document.getElementById('start-btn');
-        const scoreEl = document.getElementById('score');
-        const highscoreEl = document.getElementById('highscore');
-
-        let highscore = Number(localStorage.getItem('neonDodgeHs') || 0);
-        highscoreEl.textContent = highscore;
-
-        let running = false, score = 0, animId, timer = 0, blocks = [];
-        const player = { x: 180, y: 380, w: 40, h: 18, speed: 6, dx: 0 };
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') player.dx = -player.speed;
-            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') player.dx = player.speed;
-        });
-        document.addEventListener('keyup', (e) => {
-            if (['ArrowLeft', 'a', 'A', 'ArrowRight', 'd', 'D'].includes(e.key)) player.dx = 0;
-        });
-
-        function loop() {
-            if (!running) return;
-            player.x = Math.max(0, Math.min(canvas.width - player.w, player.x + player.dx));
-            timer++;
-            if (timer >= 40) {
-                const w = Math.random() * 55 + 25;
-                blocks.push({ x: Math.random() * (canvas.width - w), y: -18, w, h: 18, speed: 3.5 + Math.min(score * 0.05, 5) });
-                timer = 0;
+                adminBadge.classList.add('hidden');
+                adminSection.classList.add('hidden');
             }
 
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = '#38bdf8';
-            ctx.fillRect(player.x, player.y, player.w, player.h);
-
-            for (let i = blocks.length - 1; i >= 0; i--) {
-                const b = blocks[i];
-                b.y += b.speed;
-                ctx.fillStyle = '#f43f5e';
-                ctx.fillRect(b.x, b.y, b.w, b.h);
-
-                if (player.x < b.x + b.w && player.x + player.w > b.x && player.y < b.y + b.h && player.y + player.h > b.y) {
-                    running = false;
-                    cancelAnimationFrame(animId);
-                    if (score > highscore) {
-                        highscore = score;
-                        localStorage.setItem('neonDodgeHs', highscore);
-                        highscoreEl.textContent = highscore;
-                    }
-                    overlayTitle.textContent = `Game Over (${score} Pkt.)`;
-                    startBtn.textContent = 'Nochmal';
-                    overlay.style.display = 'flex';
-                    return;
-                }
-
-                if (b.y > canvas.height) {
-                    blocks.splice(i, 1);
-                    score++;
-                    scoreEl.textContent = score;
-                }
-            }
-
-            animId = requestAnimationFrame(loop);
+            await loadMyDates();
+            renderCalendar();
+            if (isAdmin) await loadAdminOverview();
         }
 
-        startBtn.addEventListener('click', () => {
-            score = 0; scoreEl.textContent = 0; blocks = []; player.x = 180;
-            running = true; overlay.style.display = 'none';
-            loop();
+        // ================= EIGENE TAGE LADEN & SPEICHERN =================
+        async function loadMyDates() {
+            const { data, error } = await supabaseClient
+                .from('date_selections')
+                .select('selected_dates')
+                .eq('user_id', currentUser.id)
+                .maybeSingle();
+
+            selectedDates.clear();
+            if (!error && data && Array.isArray(data.selected_dates)) {
+                data.selected_dates.forEach(d => selectedDates.add(d));
+            }
+        }
+
+        document.getElementById('submit-dates-btn').addEventListener('click', async () => {
+            if (!currentUser) return;
+            const sortedDates = Array.from(selectedDates).sort();
+            saveMsg.style.color = '#fbbf24';
+            saveMsg.textContent = 'Speichere in der Cloud...';
+
+            const { error } = await supabaseClient
+                .from('date_selections')
+                .upsert({
+                    user_id: currentUser.id,
+                    email: currentUser.email,
+                    selected_dates: sortedDates,
+                    updated_at: new Date().toISOString()
+                }, { onConflict: 'user_id' });
+
+            if (error) {
+                saveMsg.style.color = '#f43f5e';
+                saveMsg.textContent = 'Fehler beim Speichern: ' + error.message;
+            } else {
+                saveMsg.style.color = '#4ade80';
+                saveMsg.textContent = `Gespeichert! (${sortedDates.length} Tag(e) hinterlegt)`;
+                if (isAdmin) await loadAdminOverview();
+            }
         });
+
+        document.getElementById('clear-dates-btn').addEventListener('click', () => {
+            selectedDates.clear();
+            renderCalendar();
+        });
+
+        // ================= KALENDER RENDERING =================
+        const monthNames = [
+            'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
+            'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'
+        ];
+
+        function formatDateDE(isoStr) {
+            const [y, m, d] = isoStr.split('-');
+            return `${d}.${m}.${y}`;
+        }
+
+        function renderCalendar() {
+            document.getElementById('cal-month-label').textContent = `${monthNames[viewMonth]} ${viewYear}`;
+            const daysContainer = document.getElementById('cal-days');
+            daysContainer.innerHTML = '';
+
+            // Erster Wochentag (Mo=0 ... So=6)
+            const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+            const offset = (firstDay + 6) % 7;
+            const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+            for (let i = 0; i < offset; i++) {
+                const empty = document.createElement('div');
+                empty.className = 'cal-day empty';
+                daysContainer.appendChild(empty);
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const cell = document.createElement('div');
+                cell.className = 'cal-day' + (selectedDates.has(iso) ? ' selected' : '');
+                cell.textContent = day;
+
+                cell.addEventListener('click', () => {
+                    if (selectedDates.has(iso)) selectedDates.delete(iso);
+                    else selectedDates.add(iso);
+                    renderCalendar();
+                });
+
+                daysContainer.appendChild(cell);
+            }
+
+            // Ausgewählte Tage als Badges anzeigen
+            const chipsEl = document.getElementById('selected-chips');
+            chipsEl.innerHTML = '';
+            const sorted = Array.from(selectedDates).sort();
+            if (sorted.length === 0) {
+                chipsEl.innerHTML = '<span style="color:#64748b; font-size:0.85rem;">Noch keine Tage ausgewählt.</span>';
+            } else {
+                sorted.forEach(d => {
+                    const chip = document.createElement('span');
+                    chip.className = 'chip';
+                    chip.textContent = formatDateDE(d);
+                    chipsEl.appendChild(chip);
+                });
+            }
+        }
+
+        document.getElementById('prev-month').addEventListener('click', () => {
+            viewMonth--;
+            if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+            renderCalendar();
+        });
+
+        document.getElementById('next-month').addEventListener('click', () => {
+            viewMonth++;
+            if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+            renderCalendar();
+        });
+
+        // ================= ADMIN AUSWERTUNG =================
+        async function loadAdminOverview() {
+            const topDaysEl = document.getElementById('top-days-list');
+            const usersEl = document.getElementById('users-overview-list');
+
+            const { data, error } = await supabaseClient
+                .from('date_selections')
+                .select('*')
+                .order('updated_at', { ascending: false });
+
+            if (error) {
+                topDaysEl.textContent = 'Fehler: ' + error.message;
+                usersEl.textContent = '';
+                return;
+            }
+
+            if (!data || data.length === 0) {
+                topDaysEl.innerHTML = '<p style="color:#94a3b8; font-size:0.9rem;">Noch keine Einträge vorhanden.</p>';
+                usersEl.innerHTML = '<p style="color:#94a3b8; font-size:0.9rem;">Noch keine User-Daten.</p>';
+                return;
+            }
+
+            // 1. Häufigkeit pro Tag berechnen
+            const counts = {};
+            data.forEach(row => {
+                (row.selected_dates || []).forEach(dateStr => {
+                    if (!counts[dateStr]) counts[dateStr] = [];
+                    counts[dateStr].push(row.email);
+                });
+            });
+
+            const ranked = Object.entries(counts)
+                .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+
+            if (ranked.length === 0) {
+                topDaysEl.innerHTML = '<p style="color:#94a3b8; font-size:0.9rem;">Noch keine Tage gewählt.</p>';
+            } else {
+                const maxVotes = ranked[0][1].length;
+                topDaysEl.innerHTML = ranked.map(([dateStr, emails]) => {
+                    const pct = Math.round((emails.length / maxVotes) * 100);
+                    return `
+                        <div class="rank-row">
+                            <div class="rank-top">
+                                <b>${formatDateDE(dateStr)}</b>
+                                <span>${emails.length}x (${emails.join(', ')})</span>
+                            </div>
+                            <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // 2. Übersicht pro User
+            usersEl.innerHTML = data.map(row => {
+                const datesFormatted = (row.selected_dates || []).map(formatDateDE).join(', ') || 'Keine Tage';
+                const updated = new Date(row.updated_at).toLocaleString('de-DE');
+                return `
+                    <div class="user-row">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                            <b>${row.email}</b>
+                            <button class="danger" onclick="deleteUserEntry('${row.user_id}')">Löschen</button>
+                        </div>
+                        <div style="color:#7dd3fc; margin-top:4px;">${datesFormatted}</div>
+                        <div style="color:#64748b; font-size:0.75rem; margin-top:2px;">Stand: ${updated}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.deleteUserEntry = async (userId) => {
+            if (!isAdmin) return;
+            await supabaseClient.from('date_selections').delete().eq('user_id', userId);
+            await loadAdminOverview();
+        };
+
+        document.getElementById('refresh-admin-btn').addEventListener('click', loadAdminOverview);
+
+        // Start
+        initSession();
     </script>
 </body>
 </html>
