@@ -3,270 +3,260 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Neon Dodge - GitHub Pages Test</title>
+    <title>Neon Dodge - Admin &amp; Supabase Terminal</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
         body {
-            background-color: #0f172a;
-            color: #f8fafc;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-            padding: 20px;
+            background-color: #0f172a; color: #f8fafc;
+            display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh; padding: 20px; gap: 16px;
         }
-        h1 {
-            margin-bottom: 10px;
-            color: #38bdf8;
-            text-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+        h1 { color: #38bdf8; text-shadow: 0 0 10px rgba(56, 189, 248, 0.4); }
+        .card {
+            background: #1e293b; border: 1px solid #334155; border-radius: 10px;
+            padding: 20px; width: 100%; max-width: 720px;
         }
-        p.subtitle {
-            color: #94a3b8;
-            margin-bottom: 20px;
-            text-align: center;
-        }
-        #game-container {
-            position: relative;
-            border: 2px solid #38bdf8;
-            border-radius: 8px;
-            box-shadow: 0 0 20px rgba(56, 189, 248, 0.2);
-            overflow: hidden;
-        }
-        canvas {
-            display: block;
-            background-color: #1e293b;
-        }
-        #ui-overlay {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(15, 23, 42, 0.85);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            padding: 20px;
+        .login-card { max-width: 380px; }
+        label { display: block; font-size: 0.9rem; color: #cbd5e1; margin-top: 10px; }
+        input, textarea {
+            width: 100%; padding: 10px; margin-top: 6px; border-radius: 6px;
+            border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 0.95rem;
         }
         button {
-            margin-top: 20px;
-            padding: 12px 28px;
-            font-size: 1.1rem;
-            font-weight: bold;
-            color: #0f172a;
-            background-color: #38bdf8;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            transition: transform 0.1s, background-color 0.2s;
+            padding: 10px 16px; font-size: 0.95rem; font-weight: bold;
+            color: #0f172a; background-color: #38bdf8; border: none; border-radius: 6px;
+            cursor: pointer; transition: 0.15s; margin-top: 12px;
         }
-        button:hover {
-            background-color: #7dd3fc;
-            transform: scale(1.05);
+        button:hover { background-color: #7dd3fc; }
+        button.secondary { background-color: #334155; color: #f8fafc; }
+        button.secondary:hover { background-color: #475569; }
+        .hidden { display: none !important; }
+        #status-msg { margin-top: 10px; font-size: 0.9rem; color: #fbbf24; }
+
+        .topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .badge { background: #f43f5e; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; }
+
+        #game-wrap { display: flex; flex-direction: column; align-items: center; }
+        #game-container { position: relative; border: 2px solid #38bdf8; border-radius: 8px; overflow: hidden; margin-top: 8px; }
+        canvas { display: block; background: #0f172a; }
+        #ui-overlay {
+            position: absolute; inset: 0; background: rgba(15, 23, 42, 0.85);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
         }
-        .stats {
-            display: flex;
-            justify-content: space-between;
-            width: 400px;
-            max-width: 100%;
-            margin-bottom: 10px;
-            font-size: 1.1rem;
-            font-weight: bold;
+
+        /* Supabase Terminal */
+        .term-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .term-title { color: #4ade80; font-family: monospace; font-weight: bold; }
+        textarea.sql-input {
+            font-family: monospace; min-height: 85px; resize: vertical;
         }
-        .controls-hint {
-            margin-top: 15px;
-            font-size: 0.9rem;
-            color: #64748b;
+        pre#term-output {
+            margin-top: 12px; background: #020617; border: 1px solid #1e293b;
+            border-radius: 6px; padding: 12px; font-family: monospace; font-size: 0.85rem;
+            color: #a7f3d0; max-height: 260px; overflow: auto; white-space: pre-wrap; word-break: break-word;
         }
     </style>
 </head>
 <body>
 
     <h1>NEON DODGE</h1>
-    <p class="subtitle">GitHub Pages Deployment Test</p>
 
-    <div class="stats">
-        <span>Score: <span id="score">0</span></span>
-        <span>Highscore: <span id="highscore">0</span></span>
+    <!-- NUR ADMIN-LOGIN -->
+    <div id="login-section" class="card login-card">
+        <h2>Admin Login</h2>
+        <label for="email">Admin E-Mail</label>
+        <input type="email" id="email" placeholder="admin@gmail.com" required>
+        <label for="password">Passwort</label>
+        <input type="password" id="password" placeholder="••••••••" required>
+        <button id="login-btn" style="width: 100%;">Einloggen</button>
+        <p id="status-msg"></p>
     </div>
 
-    <div id="game-container">
-        <canvas id="gameCanvas" width="400" height="500"></canvas>
-        <div id="ui-overlay">
-            <h2 id="overlay-title">Bereit?</h2>
-            <p id="overlay-text" style="margin-top: 10px; color: #cbd5e1;">Weiche den roten Blöcken aus!</p>
-            <button id="start-btn">Spiel starten</button>
+    <!-- BEREICH NACH LOGIN -->
+    <div id="admin-area" class="hidden" style="width: 100%; max-width: 720px; display: flex; flex-direction: column; gap: 16px;">
+
+        <div class="card topbar">
+            <div>
+                <span id="user-label" style="color: #cbd5e1;"></span>
+                <span class="badge">ADMIN</span>
+            </div>
+            <button id="logout-btn" class="secondary" style="margin-top: 0;">Logout</button>
         </div>
-    </div>
 
-    <p class="controls-hint">Steuerung: <b>A / D</b> oder <b>Pfeiltasten ◀ / ▶</b> (oder Maus/Touch im Spielfeld)</p>
+        <!-- KLEINES TEST-GAME -->
+        <div class="card" id="game-wrap">
+            <div style="display: flex; justify-content: space-between; width: 400px; max-width: 100%; font-weight: bold;">
+                <span>Score: <span id="score">0</span></span>
+                <span>Highscore: <span id="highscore">0</span></span>
+            </div>
+            <div id="game-container">
+                <canvas id="gameCanvas" width="400" height="420"></canvas>
+                <div id="ui-overlay">
+                    <h3 id="overlay-title" style="margin-bottom: 12px;">Bereit?</h3>
+                    <button id="start-btn" style="margin-top: 0;">Starten</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SUPABASE TERMINAL -->
+        <div class="card">
+            <div class="term-header">
+                <span class="term-title">&gt;_ SUPABASE SQL TERMINAL</span>
+                <button id="clear-term-btn" class="secondary" style="margin-top: 0; padding: 6px 12px; font-size: 0.8rem;">Output leeren</button>
+            </div>
+            <label for="sql-input">SQL-Befehl (z. B. <code>select now();</code> oder <code>select * from pg_tables where schemaname = 'public';</code>)</label>
+            <textarea id="sql-input" class="sql-input" placeholder="select now();"></textarea>
+            <button id="run-sql-btn">Befehl ausführen</button>
+            <pre id="term-output">// Bereit für SQL-Befehle auf Supabase...</pre>
+        </div>
+
+    </div>
 
     <script>
+        // ==========================================
+        // HIER DEINE DATEN EINTRAGEN:
+        // ==========================================
+        const SUPABASE_URL = 'https://DEINE-PROJEKT-ID.supabase.co';
+        const SUPABASE_ANON_KEY = 'DEIN-ANON-PUBLIC-KEY';
+        const ADMIN_EMAIL = 'DEINE-ADMIN-EMAIL@gmail.com';
+        // ==========================================
+
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        const loginSection = document.getElementById('login-section');
+        const adminArea = document.getElementById('admin-area');
+        const statusMsg = document.getElementById('status-msg');
+        const userLabel = document.getElementById('user-label');
+        const termOutput = document.getElementById('term-output');
+
+        document.getElementById('login-btn').addEventListener('click', async () => {
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            statusMsg.textContent = 'Prüfe Admin-Zugang...';
+
+            const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            if (error) {
+                statusMsg.textContent = 'Fehler: ' + error.message;
+                return;
+            }
+            await verifyAdminSession();
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', async () => {
+            await supabaseClient.auth.signOut();
+            await verifyAdminSession();
+        });
+
+        async function verifyAdminSession() {
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            const isValidAdmin = user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+
+            if (isValidAdmin) {
+                loginSection.classList.add('hidden');
+                adminArea.classList.remove('hidden');
+                userLabel.textContent = user.email;
+                statusMsg.textContent = '';
+            } else {
+                if (user) await supabaseClient.auth.signOut();
+                loginSection.classList.remove('hidden');
+                adminArea.classList.add('hidden');
+            }
+        }
+
+        // Supabase SQL Terminal ausführen
+        document.getElementById('run-sql-btn').addEventListener('click', async () => {
+            const query = document.getElementById('sql-input').value.trim();
+            if (!query) return;
+
+            termOutput.textContent = '$ ' + query + '\nWarte auf Supabase...';
+
+            const { data, error } = await supabaseClient.rpc('exec_sql', { query });
+            if (error) {
+                termOutput.textContent = '$ ' + query + '\n[FEHLER] ' + error.message;
+            } else {
+                termOutput.textContent = '$ ' + query + '\n' + JSON.stringify(data, null, 2);
+            }
+        });
+
+        document.getElementById('clear-term-btn').addEventListener('click', () => {
+            termOutput.textContent = '// Output geleert.';
+        });
+
+        verifyAdminSession();
+
+        // ================= MINI GAME =================
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         const overlay = document.getElementById('ui-overlay');
         const overlayTitle = document.getElementById('overlay-title');
-        const overlayText = document.getElementById('overlay-text');
         const startBtn = document.getElementById('start-btn');
         const scoreEl = document.getElementById('score');
         const highscoreEl = document.getElementById('highscore');
 
-        let highscore = localStorage.getItem('neonDodgeHighscore') || 0;
+        let highscore = Number(localStorage.getItem('neonDodgeHs') || 0);
         highscoreEl.textContent = highscore;
 
-        let gameRunning = false;
-        let score = 0;
-        let animationId;
-        let spawnTimer = 0;
+        let running = false, score = 0, animId, timer = 0, blocks = [];
+        const player = { x: 180, y: 380, w: 40, h: 18, speed: 6, dx: 0 };
 
-        const player = {
-            x: canvas.width / 2 - 20,
-            y: canvas.height - 50,
-            width: 40,
-            height: 20,
-            speed: 6,
-            dx: 0
-        };
-
-        let obstacles = [];
-
-        // Tastatur-Steuerung
         document.addEventListener('keydown', (e) => {
             if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') player.dx = -player.speed;
             if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') player.dx = player.speed;
         });
-
         document.addEventListener('keyup', (e) => {
-            if (['ArrowLeft', 'a', 'A', 'ArrowRight', 'd', 'D'].includes(e.key)) {
-                player.dx = 0;
-            }
+            if (['ArrowLeft', 'a', 'A', 'ArrowRight', 'd', 'D'].includes(e.key)) player.dx = 0;
         });
 
-        // Maus- & Touch-Steuerung
-        canvas.addEventListener('mousemove', (e) => {
-            if (!gameRunning) return;
-            const rect = canvas.getBoundingClientRect();
-            const mouseX = e.clientX - rect.left;
-            player.x = Math.max(0, Math.min(canvas.width - player.width, mouseX - player.width / 2));
-        });
-
-        canvas.addEventListener('touchmove', (e) => {
-            if (!gameRunning) return;
-            e.preventDefault();
-            const rect = canvas.getBoundingClientRect();
-            const touchX = e.touches[0].clientX - rect.left;
-            player.x = Math.max(0, Math.min(canvas.width - player.width, touchX - player.width / 2));
-        }, { passive: false });
-
-        function spawnObstacle() {
-            const width = Math.random() * 60 + 30;
-            const x = Math.random() * (canvas.width - width);
-            const speed = 3 + Math.min(score * 0.05, 6); // Wird langsam schneller
-            obstacles.push({ x, y: -20, width, height: 20, speed });
-        }
-
-        function update() {
-            // Spieler bewegen
-            player.x += player.dx;
-            if (player.x < 0) player.x = 0;
-            if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
-
-            // Hindernisse spawnen
-            spawnTimer++;
-            const spawnInterval = Math.max(25, 60 - Math.floor(score / 5));
-            if (spawnTimer >= spawnInterval) {
-                spawnObstacle();
-                spawnTimer = 0;
+        function loop() {
+            if (!running) return;
+            player.x = Math.max(0, Math.min(canvas.width - player.w, player.x + player.dx));
+            timer++;
+            if (timer >= 40) {
+                const w = Math.random() * 55 + 25;
+                blocks.push({ x: Math.random() * (canvas.width - w), y: -18, w, h: 18, speed: 3.5 + Math.min(score * 0.05, 5) });
+                timer = 0;
             }
 
-            // Hindernisse bewegen & Kollision prüfen
-            for (let i = obstacles.length - 1; i >= 0; i--) {
-                const obs = obstacles[i];
-                obs.y += obs.speed;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(player.x, player.y, player.w, player.h);
 
-                // Kollision
-                if (
-                    player.x < obs.x + obs.width &&
-                    player.x + player.width > obs.x &&
-                    player.y < obs.y + obs.height &&
-                    player.y + player.height > obs.y
-                ) {
-                    gameOver();
+            for (let i = blocks.length - 1; i >= 0; i--) {
+                const b = blocks[i];
+                b.y += b.speed;
+                ctx.fillStyle = '#f43f5e';
+                ctx.fillRect(b.x, b.y, b.w, b.h);
+
+                if (player.x < b.x + b.w && player.x + player.w > b.x && player.y < b.y + b.h && player.y + player.h > b.y) {
+                    running = false;
+                    cancelAnimationFrame(animId);
+                    if (score > highscore) {
+                        highscore = score;
+                        localStorage.setItem('neonDodgeHs', highscore);
+                        highscoreEl.textContent = highscore;
+                    }
+                    overlayTitle.textContent = `Game Over (${score} Pkt.)`;
+                    startBtn.textContent = 'Nochmal';
+                    overlay.style.display = 'flex';
                     return;
                 }
 
-                // Unten rausgeflogen -> Punkt!
-                if (obs.y > canvas.height) {
-                    obstacles.splice(i, 1);
+                if (b.y > canvas.height) {
+                    blocks.splice(i, 1);
                     score++;
                     scoreEl.textContent = score;
                 }
             }
+
+            animId = requestAnimationFrame(loop);
         }
 
-        function draw() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            // Spieler zeichnen
-            ctx.fillStyle = '#38bdf8';
-            ctx.shadowBlur = 10;
-            ctx.shadowColor = '#38bdf8';
-            ctx.fillRect(player.x, player.y, player.width, player.height);
-
-            // Hindernisse zeichnen
-            ctx.fillStyle = '#f43f5e';
-            ctx.shadowColor = '#f43f5e';
-            obstacles.forEach(obs => {
-                ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
-            });
-
-            ctx.shadowBlur = 0;
-        }
-
-        function loop() {
-            if (!gameRunning) return;
-            update();
-            draw();
-            animationId = requestAnimationFrame(loop);
-        }
-
-        function startGame() {
-            score = 0;
-            scoreEl.textContent = score;
-            obstacles = [];
-            player.x = canvas.width / 2 - player.width / 2;
-            player.dx = 0;
-            spawnTimer = 0;
-            gameRunning = true;
-            overlay.style.display = 'none';
+        startBtn.addEventListener('click', () => {
+            score = 0; scoreEl.textContent = 0; blocks = []; player.x = 180;
+            running = true; overlay.style.display = 'none';
             loop();
-        }
-
-        function gameOver() {
-            gameRunning = false;
-            cancelAnimationFrame(animationId);
-
-            if (score > highscore) {
-                highscore = score;
-                localStorage.setItem('neonDodgeHighscore', highscore);
-                highscoreEl.textContent = highscore;
-            }
-
-            overlayTitle.textContent = 'Game Over!';
-            overlayText.textContent = `Du hast ${score} Punkte erreicht.`;
-            startBtn.textContent = 'Nochmal spielen';
-            overlay.style.display = 'flex';
-        }
-
-        startBtn.addEventListener('click', startGame);
+        });
     </script>
 </body>
 </html>
