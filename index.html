@@ -178,7 +178,7 @@
         // DEINE SUPABASE DATEN:
         // ==========================================
         const SUPABASE_URL = 'https://mpmqaiovxedoccwxyhaq.supabase.co';
-        const SUPABASE_ANON_KEY = 'HIER-DEINEN-SB_PUBLISHABLE_KEY-EINTRAGEN';
+        const SUPABASE_ANON_KEY = 'sb_publishable_o_ZDkBHN39oVw_geg5y5Jw_6vdb58uA';
         const ADMIN_EMAIL = 'benny2.neissi@gmail.com';
         // ==========================================
 
@@ -196,7 +196,6 @@
         let isAdmin = false;
         let selectedDates = new Set();
 
-        // Kalender-Status (startet im aktuellen Monat)
         const now = new Date();
         let viewYear = now.getFullYear();
         let viewMonth = now.getMonth();
@@ -331,7 +330,6 @@
             const daysContainer = document.getElementById('cal-days');
             daysContainer.innerHTML = '';
 
-            // Erster Wochentag (Mo=0 ... So=6)
             const firstDay = new Date(viewYear, viewMonth, 1).getDay();
             const offset = (firstDay + 6) % 7;
             const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
@@ -357,7 +355,6 @@
                 daysContainer.appendChild(cell);
             }
 
-            // Ausgewählte Tage als Badges anzeigen
             const chipsEl = document.getElementById('selected-chips');
             chipsEl.innerHTML = '';
             const sorted = Array.from(selectedDates).sort();
@@ -407,7 +404,6 @@
                 return;
             }
 
-            // 1. Häufigkeit pro Tag berechnen
             const counts = {};
             data.forEach(row => {
                 (row.selected_dates || []).forEach(dateStr => {
@@ -437,7 +433,6 @@
                 }).join('');
             }
 
-            // 2. Übersicht pro User
             usersEl.innerHTML = data.map(row => {
                 const datesFormatted = (row.selected_dates || []).map(formatDateDE).join(', ') || 'Keine Tage';
                 const updated = new Date(row.updated_at).toLocaleString('de-DE');
@@ -462,7 +457,6 @@
 
         document.getElementById('refresh-admin-btn').addEventListener('click', loadAdminOverview);
 
-        // Start
         initSession();
     </script>
 </body>
