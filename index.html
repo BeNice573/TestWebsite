@@ -142,7 +142,7 @@
         <p id="save-msg"></p>
     </div>
 
-    <!-- ADMIN ÜBERSICHT (NUR MIT PASSWORT 'ud51!ß' SICHTBAR) -->
+    <!-- ADMIN ÜBERSICHT -->
     <div id="admin-panel" class="card admin-box hidden">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
             <h2>Admin-Übersicht</h2>
@@ -163,7 +163,8 @@
     </div>
 
     <script>
-        const ADMIN_PW = 'ud51!ß';
+        // SHA-256 Hash des Admin-Passworts (kein Klartext im Code)
+        const ADMIN_PW_SHA256 = '39c621c50b7e9170939f9a266fbfe213c2a7b4f785cf95d94b761775c1f63a8b';
         const STORAGE_KEY = 'benny_termin_planer_v1';
         const USER_KEY = 'benny_termin_planer_last_user';
 
@@ -183,6 +184,14 @@
         const now = new Date();
         let viewYear = now.getFullYear();
         let viewMonth = now.getMonth();
+
+        async function sha256Hex(text) {
+            const data = new TextEncoder().encode(text);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            return Array.from(new Uint8Array(hashBuffer))
+                .map(b => b.toString(16).padStart(2, '0'))
+                .join('');
+        }
 
         function loadAllData() {
             try {
@@ -207,7 +216,6 @@
             renderCalendar();
         }
 
-        // Letzten Nutzernamen laden
         const savedUser = localStorage.getItem(USER_KEY);
         if (savedUser) usernameInput.value = savedUser;
 
@@ -216,7 +224,6 @@
             loadUserDatesIntoSelection();
         });
 
-        // Admin Mode Login
         toggleAdminLoginBtn.addEventListener('click', () => {
             adminLoginCard.classList.toggle('hidden');
             adminMsg.textContent = '';
@@ -229,9 +236,16 @@
             adminMsg.textContent = '';
         });
 
-        document.getElementById('unlock-admin-btn').addEventListener('click', () => {
-            if (adminPwInput.value === ADMIN_PW) {
+        document.getElementById('unlock-admin-btn').addEventListener('click', async () => {
+            if (!window.crypto || !window.crypto.subtle) {
+                adminMsg.style.color = '#f43f5e';
+                adminMsg.textContent = 'Hash-Prüfung benötigt HTTPS.';
+                return;
+            }
+            const enteredHash = await sha256Hex(adminPwInput.value);
+            if (enteredHash === ADMIN_PW_SHA256) {
                 isAdmin = true;
+                adminPwInput.value = '';
                 adminLoginCard.classList.add('hidden');
                 adminPanel.classList.remove('hidden');
                 adminBadge.classList.remove('hidden');
@@ -257,7 +271,6 @@
             exitAdminBtn.classList.add('hidden');
         });
 
-        // Speichern
         document.getElementById('submit-btn').addEventListener('click', () => {
             const uname = currentUsername();
             localStorage.setItem(USER_KEY, uname);
@@ -281,7 +294,6 @@
             renderCalendar();
         });
 
-        // Kalender
         const monthNames = [
             'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
             'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'
@@ -349,7 +361,6 @@
             renderCalendar();
         });
 
-        // Admin Übersicht
         function renderAdminOverview() {
             const all = loadAllData();
             const entries = Object.values(all);
