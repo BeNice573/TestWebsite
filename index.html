@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Termin-Planer & Admin Übersicht</title>
+    <title>Termin-Planer & Admin Verwaltung</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
@@ -15,7 +15,7 @@
         h1 { color: #38bdf8; text-shadow: 0 0 10px rgba(56, 189, 248, 0.35); text-align: center; }
         .card {
             background: #1e293b; border: 1px solid #334155; border-radius: 12px;
-            padding: 20px; width: 100%; max-width: 780px; box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            padding: 20px; width: 100%; max-width: 840px; box-shadow: 0 10px 25px rgba(0,0,0,0.3);
         }
         .login-card { max-width: 400px; }
         label { display: block; font-size: 0.9rem; color: #cbd5e1; margin-top: 12px; }
@@ -33,28 +33,23 @@
         button.secondary:hover { background-color: #475569; }
         button.success { background-color: #4ade80; color: #052e16; }
         button.success:hover { background-color: #86efac; }
-        button.danger { background-color: #f43f5e; color: #fff; padding: 5px 10px; font-size: 0.8rem; margin-top: 0; }
+        button.danger { background-color: #f43f5e; color: #fff; }
+        button.danger:hover { background-color: #fb7185; }
+        button.sm { padding: 6px 10px; font-size: 0.82rem; margin-top: 0; }
         .hidden { display: none !important; }
-        #status-msg, #save-msg { margin-top: 10px; font-size: 0.9rem; color: #fbbf24; }
+        #status-msg, #save-msg, #admin-msg { margin-top: 10px; font-size: 0.9rem; color: #fbbf24; }
 
         .topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
         .badge { background: #f43f5e; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; margin-left: 6px; }
 
-        /* Kalender Styles */
-        .cal-header {
-            display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;
-        }
+        /* Kalender */
+        .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
         .cal-header button { margin-top: 0; padding: 6px 14px; }
-        .cal-grid {
-            display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center;
-        }
-        .cal-weekday {
-            font-size: 0.8rem; font-weight: bold; color: #94a3b8; padding-bottom: 6px;
-        }
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+        .cal-weekday { font-size: 0.8rem; font-weight: bold; color: #94a3b8; padding-bottom: 6px; }
         .cal-day {
             background: #0f172a; border: 1px solid #334155; border-radius: 8px;
-            padding: 12px 4px; cursor: pointer; font-weight: 600; transition: 0.12s;
-            user-select: none;
+            padding: 12px 4px; cursor: pointer; font-weight: 600; transition: 0.12s; user-select: none;
         }
         .cal-day:hover { border-color: #38bdf8; }
         .cal-day.empty { background: transparent; border: none; cursor: default; }
@@ -62,9 +57,7 @@
             background: #38bdf8; color: #0f172a; border-color: #38bdf8;
             box-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
         }
-        .selected-chips {
-            display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px;
-        }
+        .selected-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
         .chip {
             background: #0f172a; border: 1px solid #38bdf8; color: #7dd3fc;
             padding: 4px 10px; border-radius: 999px; font-size: 0.85rem;
@@ -72,55 +65,64 @@
 
         /* Admin Bereich */
         .admin-card { border: 2px solid #f43f5e; }
-        .admin-card h2 { color: #f43f5e; margin-bottom: 14px; }
+        .admin-card h2 { color: #f43f5e; }
         .admin-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
-        @media (min-width: 700px) { .admin-grid { grid-template-columns: 1fr 1fr; } }
+        @media (min-width: 740px) { .admin-grid { grid-template-columns: 1fr 1fr; } }
         .stat-box {
             background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 14px;
         }
         .stat-box h3 { font-size: 1rem; color: #38bdf8; margin-bottom: 10px; }
         .rank-row { margin-bottom: 10px; }
-        .rank-top { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 4px; }
+        .rank-top { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 4px; gap: 8px; }
         .bar-bg { background: #1e293b; height: 8px; border-radius: 4px; overflow: hidden; }
         .bar-fill { background: #4ade80; height: 100%; }
-        .user-row {
-            border-bottom: 1px solid #1e293b; padding: 8px 0; font-size: 0.88rem;
+
+        .account-card {
+            background: #0f172a; border: 1px solid #334155; border-radius: 8px;
+            padding: 12px; margin-bottom: 10px;
         }
-        .user-row:last-child { border-bottom: none; }
+        .account-header {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+        }
+        .account-edit-grid {
+            display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 10px; align-items: center;
+        }
+        @media (max-width: 600px) { .account-edit-grid { grid-template-columns: 1fr; } }
+        .account-edit-grid input { margin-top: 0; padding: 7px 10px; font-size: 0.88rem; }
     </style>
 </head>
 <body>
 
     <h1>TERMIN-PLANER</h1>
 
-    <!-- 1. LOGIN / REGISTRIERUNG FÜR ALLE -->
+    <!-- 1. LOGIN / REGISTRIERUNG MIT NUTZERNAME -->
     <div id="login-section" class="card login-card">
-        <h2>Anmelden oder Registrieren</h2>
-        <label for="email">E-Mail-Adresse</label>
-        <input type="email" id="email" placeholder="name@beispiel.de" required>
+        <h2>Anmelden oder Konto erstellen</h2>
+        <label for="username">Nutzername</label>
+        <input type="text" id="username" placeholder="z. B. max_mustermann" autocomplete="username" required>
         <label for="password">Passwort (min. 6 Zeichen)</label>
-        <input type="password" id="password" placeholder="••••••••" required>
+        <input type="password" id="password" placeholder="••••••••" autocomplete="current-password" required>
         <button id="login-btn" style="width: 100%;">Einloggen</button>
-        <button id="signup-btn" class="secondary" style="width: 100%;">Neues Konto erstellen</button>
+        <button id="signup-btn" class="secondary" style="width: 100%;">Neues Konto registrieren</button>
         <p id="status-msg"></p>
     </div>
 
     <!-- 2. HAUPTBEREICH NACH LOGIN -->
-    <div id="app-area" class="hidden" style="width: 100%; max-width: 780px; display: flex; flex-direction: column; gap: 18px;">
+    <div id="app-area" class="hidden" style="width: 100%; max-width: 840px; display: flex; flex-direction: column; gap: 18px;">
 
         <div class="card topbar">
             <div>
-                <span id="user-label" style="color: #cbd5e1; font-weight: 600;"></span>
+                <span>Angemeldet als: <b id="user-label" style="color: #38bdf8;"></b></span>
                 <span id="admin-badge" class="badge hidden">ADMIN</span>
             </div>
             <button id="logout-btn" class="secondary" style="margin-top: 0;">Logout</button>
         </div>
 
-        <!-- KALENDER ZUM AUSWÄHLEN -->
+        <!-- KALENDER -->
         <div class="card">
             <h2 style="margin-bottom: 6px;">Wähle deine möglichen Tage aus</h2>
             <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 16px;">
-                Klicke die Tage im Kalender an und drücke danach auf <b>Absenden</b>.
+                Klicke die Tage an und drücke danach auf <b>Absenden & Speichern</b>.
             </p>
 
             <div class="cal-header">
@@ -149,14 +151,15 @@
             <p id="save-msg"></p>
         </div>
 
-        <!-- 3. ADMIN ÜBERSICHT (NUR FÜR ADMIN SICHTBAR & DURCH RLS GESCHÜTZT) -->
+        <!-- 3. ADMIN BEREICH -->
         <div id="admin-section" class="card admin-card hidden">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-                <h2 style="margin-bottom: 0;">Admin-Auswertung</h2>
-                <button id="refresh-admin-btn" class="secondary" style="margin-top: 0;">Aktualisieren</button>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+                <h2>Admin-Zentrale</h2>
+                <button id="refresh-admin-btn" class="secondary" style="margin-top: 0;">Daten neu laden</button>
             </div>
+            <p id="admin-msg" style="margin-top: 0; margin-bottom: 12px;"></p>
 
-            <div class="admin-grid">
+            <div class="admin-grid" style="margin-bottom: 18px;">
                 <!-- TOP TAGE -->
                 <div class="stat-box">
                     <h3>Beliebteste Tage (Ranking)</h3>
@@ -165,9 +168,18 @@
 
                 <!-- WER HAT WAS GEWÄHLT -->
                 <div class="stat-box">
-                    <h3>Übersicht nach Usern</h3>
-                    <div id="users-overview-list">Lade Daten...</div>
+                    <h3>Ausgewählte Tage pro User</h3>
+                    <div id="users-dates-list">Lade Daten...</div>
                 </div>
+            </div>
+
+            <!-- KONTEN BEARBEITEN -->
+            <div class="stat-box">
+                <h3>Konten verwalten & bearbeiten</h3>
+                <p style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 12px;">
+                    Hier kannst du Nutzernamen ändern, neue Passwörter vergeben, Admin-Rechte umschalten oder Konten löschen.
+                </p>
+                <div id="accounts-manager-list">Lade Konten...</div>
             </div>
         </div>
 
@@ -175,11 +187,10 @@
 
     <script>
         // ==========================================
-        // DEINE SUPABASE DATEN:
+        // SUPABASE CONFIG
         // ==========================================
         const SUPABASE_URL = 'https://mpmqaiovxedoccwxyhaq.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_o_ZDkBHN39oVw_geg5y5Jw_6vdb58uA';
-        const ADMIN_EMAIL = 'benny2.neissi@gmail.com';
         // ==========================================
 
         const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -190,54 +201,108 @@
         const adminBadge = document.getElementById('admin-badge');
         const statusMsg = document.getElementById('status-msg');
         const saveMsg = document.getElementById('save-msg');
+        const adminMsg = document.getElementById('admin-msg');
         const userLabel = document.getElementById('user-label');
 
         let currentUser = null;
-        let isAdmin = false;
+        let currentProfile = null;
         let selectedDates = new Set();
 
         const now = new Date();
         let viewYear = now.getFullYear();
         let viewMonth = now.getMonth();
 
+        function normalizeUsername(raw) {
+            return raw.trim().toLowerCase();
+        }
+
+        function isValidUsername(u) {
+            return /^[a-z0-9._-]{3,24}$/.test(u);
+        }
+
+        function usernameToInternalEmail(u) {
+            return `${u}@termin.local`;
+        }
+
         // ================= AUTH =================
         document.getElementById('login-btn').addEventListener('click', async () => {
-            const email = document.getElementById('email').value.trim();
+            const uname = normalizeUsername(document.getElementById('username').value);
             const password = document.getElementById('password').value;
+
+            if (!isValidUsername(uname)) {
+                statusMsg.style.color = '#f43f5e';
+                statusMsg.textContent = 'Ungültiger Nutzername (3–24 Zeichen: a-z, 0-9, ., _, -).';
+                return;
+            }
+
+            statusMsg.style.color = '#fbbf24';
             statusMsg.textContent = 'Logge ein...';
 
-            const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            const { error } = await supabaseClient.auth.signInWithPassword({
+                email: usernameToInternalEmail(uname),
+                password
+            });
+
             if (error) {
-                statusMsg.textContent = 'Login-Fehler: ' + error.message;
+                statusMsg.style.color = '#f43f5e';
+                statusMsg.textContent = 'Login fehlgeschlagen: Nutzername oder Passwort falsch.';
                 return;
             }
             await initSession();
         });
 
         document.getElementById('signup-btn').addEventListener('click', async () => {
-            const email = document.getElementById('email').value.trim();
+            const uname = normalizeUsername(document.getElementById('username').value);
             const password = document.getElementById('password').value;
+
+            if (!isValidUsername(uname)) {
+                statusMsg.style.color = '#f43f5e';
+                statusMsg.textContent = 'Nutzername braucht 3–24 Zeichen (nur Buchstaben, Zahlen, ., _, -).';
+                return;
+            }
+            if (password.length < 6) {
+                statusMsg.style.color = '#f43f5e';
+                statusMsg.textContent = 'Passwort muss mindestens 6 Zeichen lang sein.';
+                return;
+            }
+
+            statusMsg.style.color = '#fbbf24';
             statusMsg.textContent = 'Erstelle Konto...';
 
             const { data, error } = await supabaseClient.auth.signUp({
-                email,
+                email: usernameToInternalEmail(uname),
                 password,
-                options: { emailRedirectTo: window.location.href }
+                options: { data: { username: uname } }
             });
 
             if (error) {
-                statusMsg.textContent = 'Fehler: ' + error.message;
-            } else if (data.session) {
+                statusMsg.style.color = '#f43f5e';
+                statusMsg.textContent = 'Registrierung fehlgeschlagen: ' + error.message;
+                return;
+            }
+
+            if (data.user) {
+                await supabaseClient.from('user_profiles').upsert({
+                    user_id: data.user.id,
+                    username: uname,
+                    is_admin: false,
+                    selected_dates: []
+                }, { onConflict: 'user_id' });
+            }
+
+            if (data.session) {
                 await initSession();
             } else {
                 statusMsg.style.color = '#4ade80';
-                statusMsg.textContent = 'Konto erstellt! Bitte bestätige kurz deine E-Mail und logge dich ein.';
+                statusMsg.textContent = 'Konto erstellt! Du kannst dich jetzt einloggen.';
             }
         });
 
         document.getElementById('logout-btn').addEventListener('click', async () => {
             await supabaseClient.auth.signOut();
             selectedDates.clear();
+            currentUser = null;
+            currentProfile = null;
             await initSession();
         });
 
@@ -251,61 +316,64 @@
                 return;
             }
 
+            // Profil aus user_profiles laden (falls noch nicht vorhanden, automatisch anlegen)
+            let { data: profile } = await supabaseClient
+                .from('user_profiles')
+                .select('*')
+                .eq('user_id', user.id)
+                .maybeSingle();
+
+            if (!profile) {
+                const fallbackName = (user.user_metadata?.username || user.email.split('@')[0]).toLowerCase();
+                const { data: created } = await supabaseClient
+                    .from('user_profiles')
+                    .insert({ user_id: user.id, username: fallbackName, is_admin: false, selected_dates: [] })
+                    .select()
+                    .single();
+                profile = created;
+            }
+
+            currentProfile = profile;
             loginSection.classList.add('hidden');
             appArea.classList.remove('hidden');
-            userLabel.textContent = user.email;
+            userLabel.textContent = profile.username;
             statusMsg.textContent = '';
 
-            isAdmin = user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-            if (isAdmin) {
+            selectedDates = new Set(profile.selected_dates || []);
+            renderCalendar();
+
+            if (profile.is_admin) {
                 adminBadge.classList.remove('hidden');
                 adminSection.classList.remove('hidden');
+                await loadAdminOverview();
             } else {
                 adminBadge.classList.add('hidden');
                 adminSection.classList.add('hidden');
             }
-
-            await loadMyDates();
-            renderCalendar();
-            if (isAdmin) await loadAdminOverview();
         }
 
-        // ================= EIGENE TAGE LADEN & SPEICHERN =================
-        async function loadMyDates() {
-            const { data, error } = await supabaseClient
-                .from('date_selections')
-                .select('selected_dates')
-                .eq('user_id', currentUser.id)
-                .maybeSingle();
-
-            selectedDates.clear();
-            if (!error && data && Array.isArray(data.selected_dates)) {
-                data.selected_dates.forEach(d => selectedDates.add(d));
-            }
-        }
-
+        // ================= EIGENE TAGE SPEICHERN =================
         document.getElementById('submit-dates-btn').addEventListener('click', async () => {
             if (!currentUser) return;
             const sortedDates = Array.from(selectedDates).sort();
             saveMsg.style.color = '#fbbf24';
-            saveMsg.textContent = 'Speichere in der Cloud...';
+            saveMsg.textContent = 'Speichere...';
 
             const { error } = await supabaseClient
-                .from('date_selections')
-                .upsert({
-                    user_id: currentUser.id,
-                    email: currentUser.email,
+                .from('user_profiles')
+                .update({
                     selected_dates: sortedDates,
                     updated_at: new Date().toISOString()
-                }, { onConflict: 'user_id' });
+                })
+                .eq('user_id', currentUser.id);
 
             if (error) {
                 saveMsg.style.color = '#f43f5e';
-                saveMsg.textContent = 'Fehler beim Speichern: ' + error.message;
+                saveMsg.textContent = 'Fehler: ' + error.message;
             } else {
                 saveMsg.style.color = '#4ade80';
                 saveMsg.textContent = `Gespeichert! (${sortedDates.length} Tag(e) hinterlegt)`;
-                if (isAdmin) await loadAdminOverview();
+                if (currentProfile?.is_admin) await loadAdminOverview();
             }
         });
 
@@ -314,7 +382,7 @@
             renderCalendar();
         });
 
-        // ================= KALENDER RENDERING =================
+        // ================= KALENDER =================
         const monthNames = [
             'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
             'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'
@@ -382,33 +450,28 @@
             renderCalendar();
         });
 
-        // ================= ADMIN AUSWERTUNG =================
+        // ================= ADMIN: AUSWERTUNG & KONTEN BEARBEITEN =================
         async function loadAdminOverview() {
             const topDaysEl = document.getElementById('top-days-list');
-            const usersEl = document.getElementById('users-overview-list');
+            const usersDatesEl = document.getElementById('users-dates-list');
+            const accountsEl = document.getElementById('accounts-manager-list');
 
             const { data, error } = await supabaseClient
-                .from('date_selections')
+                .from('user_profiles')
                 .select('*')
-                .order('updated_at', { ascending: false });
+                .order('username', { ascending: true });
 
             if (error) {
                 topDaysEl.textContent = 'Fehler: ' + error.message;
-                usersEl.textContent = '';
                 return;
             }
 
-            if (!data || data.length === 0) {
-                topDaysEl.innerHTML = '<p style="color:#94a3b8; font-size:0.9rem;">Noch keine Einträge vorhanden.</p>';
-                usersEl.innerHTML = '<p style="color:#94a3b8; font-size:0.9rem;">Noch keine User-Daten.</p>';
-                return;
-            }
-
+            // 1. Beliebteste Tage
             const counts = {};
             data.forEach(row => {
                 (row.selected_dates || []).forEach(dateStr => {
                     if (!counts[dateStr]) counts[dateStr] = [];
-                    counts[dateStr].push(row.email);
+                    counts[dateStr].push(row.username);
                 });
             });
 
@@ -419,13 +482,13 @@
                 topDaysEl.innerHTML = '<p style="color:#94a3b8; font-size:0.9rem;">Noch keine Tage gewählt.</p>';
             } else {
                 const maxVotes = ranked[0][1].length;
-                topDaysEl.innerHTML = ranked.map(([dateStr, emails]) => {
-                    const pct = Math.round((emails.length / maxVotes) * 100);
+                topDaysEl.innerHTML = ranked.map(([dateStr, names]) => {
+                    const pct = Math.round((names.length / maxVotes) * 100);
                     return `
                         <div class="rank-row">
                             <div class="rank-top">
                                 <b>${formatDateDE(dateStr)}</b>
-                                <span>${emails.length}x (${emails.join(', ')})</span>
+                                <span>${names.length}x (${names.join(', ')})</span>
                             </div>
                             <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
                         </div>
@@ -433,26 +496,119 @@
                 }).join('');
             }
 
-            usersEl.innerHTML = data.map(row => {
+            // 2. Auswahl pro User
+            usersDatesEl.innerHTML = data.map(row => {
                 const datesFormatted = (row.selected_dates || []).map(formatDateDE).join(', ') || 'Keine Tage';
                 const updated = new Date(row.updated_at).toLocaleString('de-DE');
                 return `
-                    <div class="user-row">
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                            <b>${row.email}</b>
-                            <button class="danger" onclick="deleteUserEntry('${row.user_id}')">Löschen</button>
+                    <div style="border-bottom: 1px solid #1e293b; padding: 8px 0; font-size: 0.88rem;">
+                        <b>${row.username}</b> ${row.is_admin ? '<span class="badge">ADMIN</span>' : ''}
+                        <div style="color:#7dd3fc; margin-top:3px;">${datesFormatted}</div>
+                        <div style="color:#64748b; font-size:0.75rem;">Stand: ${updated}</div>
+                    </div>
+                `;
+            }).join('');
+
+            // 3. Konten verwalten & bearbeiten
+            accountsEl.innerHTML = data.map(row => {
+                const isSelf = row.user_id === currentUser.id;
+                return `
+                    <div class="account-card">
+                        <div class="account-header">
+                            <div>
+                                <b style="font-size: 1rem; color: #f8fafc;">${row.username}</b>
+                                ${row.is_admin ? '<span class="badge">ADMIN</span>' : ''}
+                                ${isSelf ? '<span style="color:#94a3b8; font-size:0.8rem; margin-left:6px;">(Du)</span>' : ''}
+                            </div>
+                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <button class="secondary sm" onclick="toggleAdmin('${row.user_id}', ${!row.is_admin})">
+                                    ${row.is_admin ? 'Admin entziehen' : 'Zum Admin machen'}
+                                </button>
+                                ${!isSelf ? `<button class="danger sm" onclick="deleteAccount('${row.user_id}', '${row.username}')">Konto löschen</button>` : ''}
+                            </div>
                         </div>
-                        <div style="color:#7dd3fc; margin-top:4px;">${datesFormatted}</div>
-                        <div style="color:#64748b; font-size:0.75rem; margin-top:2px;">Stand: ${updated}</div>
+                        <div class="account-edit-grid">
+                            <input type="text" id="uname-${row.user_id}" value="${row.username}" placeholder="Neuer Nutzername">
+                            <input type="password" id="pass-${row.user_id}" placeholder="Neues Passwort (leer = unverändert)">
+                            <button class="success sm" onclick="saveAccountChanges('${row.user_id}')">Speichern</button>
+                        </div>
                     </div>
                 `;
             }).join('');
         }
 
-        window.deleteUserEntry = async (userId) => {
-            if (!isAdmin) return;
-            await supabaseClient.from('date_selections').delete().eq('user_id', userId);
-            await loadAdminOverview();
+        window.saveAccountChanges = async (userId) => {
+            const newUsername = document.getElementById(`uname-${userId}`).value.trim();
+            const newPassword = document.getElementById(`pass-${userId}`).value;
+
+            if (newPassword && newPassword.length < 6) {
+                adminMsg.style.color = '#f43f5e';
+                adminMsg.textContent = 'Neues Passwort muss mindestens 6 Zeichen haben.';
+                return;
+            }
+
+            adminMsg.style.color = '#fbbf24';
+            adminMsg.textContent = 'Speichere Änderungen am Konto...';
+
+            const { error } = await supabaseClient.rpc('admin_update_user', {
+                target_user_id: userId,
+                new_username: newUsername || null,
+                new_password: newPassword || null,
+                new_is_admin: null
+            });
+
+            if (error) {
+                adminMsg.style.color = '#f43f5e';
+                adminMsg.textContent = 'Fehler: ' + error.message;
+            } else {
+                adminMsg.style.color = '#4ade80';
+                adminMsg.textContent = 'Konto erfolgreich aktualisiert!';
+                if (userId === currentUser.id) {
+                    userLabel.textContent = normalizeUsername(newUsername);
+                }
+                await loadAdminOverview();
+            }
+        };
+
+        window.toggleAdmin = async (userId, makeAdmin) => {
+            adminMsg.style.color = '#fbbf24';
+            adminMsg.textContent = 'Ändere Admin-Status...';
+
+            const { error } = await supabaseClient.rpc('admin_update_user', {
+                target_user_id: userId,
+                new_username: null,
+                new_password: null,
+                new_is_admin: makeAdmin
+            });
+
+            if (error) {
+                adminMsg.style.color = '#f43f5e';
+                adminMsg.textContent = 'Fehler: ' + error.message;
+            } else {
+                adminMsg.style.color = '#4ade80';
+                adminMsg.textContent = 'Admin-Status aktualisiert!';
+                await loadAdminOverview();
+            }
+        };
+
+        window.deleteAccount = async (userId, username) => {
+            if (!confirm(`Konto "${username}" wirklich komplett löschen?`)) return;
+
+            adminMsg.style.color = '#fbbf24';
+            adminMsg.textContent = `Lösche Konto ${username}...`;
+
+            const { error } = await supabaseClient.rpc('admin_delete_user', {
+                target_user_id: userId
+            });
+
+            if (error) {
+                adminMsg.style.color = '#f43f5e';
+                adminMsg.textContent = 'Fehler beim Löschen: ' + error.message;
+            } else {
+                adminMsg.style.color = '#4ade80';
+                adminMsg.textContent = `Konto "${username}" wurde gelöscht.`;
+                await loadAdminOverview();
+            }
         };
 
         document.getElementById('refresh-admin-btn').addEventListener('click', loadAdminOverview);
