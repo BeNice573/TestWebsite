@@ -42,7 +42,6 @@
         .topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
         .badge { background: #f43f5e; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; margin-left: 6px; }
 
-        /* Kalender */
         .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
         .cal-header button { margin-top: 0; padding: 6px 14px; }
         .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
@@ -63,7 +62,6 @@
             padding: 4px 10px; border-radius: 999px; font-size: 0.85rem;
         }
 
-        /* Admin Bereich */
         .admin-card { border: 2px solid #f43f5e; }
         .admin-card h2 { color: #f43f5e; }
         .admin-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
@@ -95,11 +93,10 @@
 
     <h1>TERMIN-PLANER</h1>
 
-    <!-- 1. LOGIN / REGISTRIERUNG MIT NUTZERNAME -->
     <div id="login-section" class="card login-card">
         <h2>Anmelden oder Konto erstellen</h2>
         <label for="username">Nutzername</label>
-        <input type="text" id="username" placeholder="z. B. max_mustermann" autocomplete="username" required>
+        <input type="text" id="username" placeholder="z. B. BeNice573" autocomplete="username" required>
         <label for="password">Passwort (min. 6 Zeichen)</label>
         <input type="password" id="password" placeholder="••••••••" autocomplete="current-password" required>
         <button id="login-btn" style="width: 100%;">Einloggen</button>
@@ -107,7 +104,6 @@
         <p id="status-msg"></p>
     </div>
 
-    <!-- 2. HAUPTBEREICH NACH LOGIN -->
     <div id="app-area" class="hidden" style="width: 100%; max-width: 840px; display: flex; flex-direction: column; gap: 18px;">
 
         <div class="card topbar">
@@ -118,7 +114,6 @@
             <button id="logout-btn" class="secondary" style="margin-top: 0;">Logout</button>
         </div>
 
-        <!-- KALENDER -->
         <div class="card">
             <h2 style="margin-bottom: 6px;">Wähle deine möglichen Tage aus</h2>
             <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 16px;">
@@ -151,7 +146,6 @@
             <p id="save-msg"></p>
         </div>
 
-        <!-- 3. ADMIN BEREICH -->
         <div id="admin-section" class="card admin-card hidden">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
                 <h2>Admin-Zentrale</h2>
@@ -160,20 +154,17 @@
             <p id="admin-msg" style="margin-top: 0; margin-bottom: 12px;"></p>
 
             <div class="admin-grid" style="margin-bottom: 18px;">
-                <!-- TOP TAGE -->
                 <div class="stat-box">
                     <h3>Beliebteste Tage (Ranking)</h3>
                     <div id="top-days-list">Lade Daten...</div>
                 </div>
 
-                <!-- WER HAT WAS GEWÄHLT -->
                 <div class="stat-box">
                     <h3>Ausgewählte Tage pro User</h3>
                     <div id="users-dates-list">Lade Daten...</div>
                 </div>
             </div>
 
-            <!-- KONTEN BEARBEITEN -->
             <div class="stat-box">
                 <h3>Konten verwalten & bearbeiten</h3>
                 <p style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 12px;">
@@ -186,12 +177,8 @@
     </div>
 
     <script>
-        // ==========================================
-        // SUPABASE CONFIG
-        // ==========================================
         const SUPABASE_URL = 'https://mpmqaiovxedoccwxyhaq.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_o_ZDkBHN39oVw_geg5y5Jw_6vdb58uA';
-        // ==========================================
 
         const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -212,26 +199,25 @@
         let viewYear = now.getFullYear();
         let viewMonth = now.getMonth();
 
-        function normalizeUsername(raw) {
-            return raw.trim().toLowerCase();
+        function cleanUsernameInput(raw) {
+            return raw.trim();
         }
 
         function isValidUsername(u) {
-            return /^[a-z0-9._-]{3,24}$/.test(u);
+            return /^[A-Za-z0-9._-]{3,24}$/.test(u);
         }
 
         function usernameToInternalEmail(u) {
-            return `${u}@termin.local`;
+            return `${u.toLowerCase()}@termin.local`;
         }
 
-        // ================= AUTH =================
         document.getElementById('login-btn').addEventListener('click', async () => {
-            const uname = normalizeUsername(document.getElementById('username').value);
+            const uname = cleanUsernameInput(document.getElementById('username').value);
             const password = document.getElementById('password').value;
 
             if (!isValidUsername(uname)) {
                 statusMsg.style.color = '#f43f5e';
-                statusMsg.textContent = 'Ungültiger Nutzername (3–24 Zeichen: a-z, 0-9, ., _, -).';
+                statusMsg.textContent = 'Ungültiger Nutzername (3–24 Zeichen: Buchstaben, Zahlen, ., _, -).';
                 return;
             }
 
@@ -252,12 +238,12 @@
         });
 
         document.getElementById('signup-btn').addEventListener('click', async () => {
-            const uname = normalizeUsername(document.getElementById('username').value);
+            const uname = cleanUsernameInput(document.getElementById('username').value);
             const password = document.getElementById('password').value;
 
             if (!isValidUsername(uname)) {
                 statusMsg.style.color = '#f43f5e';
-                statusMsg.textContent = 'Nutzername braucht 3–24 Zeichen (nur Buchstaben, Zahlen, ., _, -).';
+                statusMsg.textContent = 'Nutzername braucht 3–24 Zeichen (Buchstaben, Zahlen, ., _, -).';
                 return;
             }
             if (password.length < 6) {
@@ -316,7 +302,6 @@
                 return;
             }
 
-            // Profil aus user_profiles laden (falls noch nicht vorhanden, automatisch anlegen)
             let { data: profile } = await supabaseClient
                 .from('user_profiles')
                 .select('*')
@@ -324,7 +309,7 @@
                 .maybeSingle();
 
             if (!profile) {
-                const fallbackName = (user.user_metadata?.username || user.email.split('@')[0]).toLowerCase();
+                const fallbackName = user.user_metadata?.username || user.email.split('@')[0];
                 const { data: created } = await supabaseClient
                     .from('user_profiles')
                     .insert({ user_id: user.id, username: fallbackName, is_admin: false, selected_dates: [] })
@@ -352,7 +337,6 @@
             }
         }
 
-        // ================= EIGENE TAGE SPEICHERN =================
         document.getElementById('submit-dates-btn').addEventListener('click', async () => {
             if (!currentUser) return;
             const sortedDates = Array.from(selectedDates).sort();
@@ -382,7 +366,6 @@
             renderCalendar();
         });
 
-        // ================= KALENDER =================
         const monthNames = [
             'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
             'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'
@@ -450,7 +433,6 @@
             renderCalendar();
         });
 
-        // ================= ADMIN: AUSWERTUNG & KONTEN BEARBEITEN =================
         async function loadAdminOverview() {
             const topDaysEl = document.getElementById('top-days-list');
             const usersDatesEl = document.getElementById('users-dates-list');
@@ -466,7 +448,6 @@
                 return;
             }
 
-            // 1. Beliebteste Tage
             const counts = {};
             data.forEach(row => {
                 (row.selected_dates || []).forEach(dateStr => {
@@ -496,7 +477,6 @@
                 }).join('');
             }
 
-            // 2. Auswahl pro User
             usersDatesEl.innerHTML = data.map(row => {
                 const datesFormatted = (row.selected_dates || []).map(formatDateDE).join(', ') || 'Keine Tage';
                 const updated = new Date(row.updated_at).toLocaleString('de-DE');
@@ -509,7 +489,6 @@
                 `;
             }).join('');
 
-            // 3. Konten verwalten & bearbeiten
             accountsEl.innerHTML = data.map(row => {
                 const isSelf = row.user_id === currentUser.id;
                 return `
@@ -538,7 +517,7 @@
         }
 
         window.saveAccountChanges = async (userId) => {
-            const newUsername = document.getElementById(`uname-${userId}`).value.trim();
+            const newUsername = cleanUsernameInput(document.getElementById(`uname-${userId}`).value);
             const newPassword = document.getElementById(`pass-${userId}`).value;
 
             if (newPassword && newPassword.length < 6) {
@@ -563,8 +542,8 @@
             } else {
                 adminMsg.style.color = '#4ade80';
                 adminMsg.textContent = 'Konto erfolgreich aktualisiert!';
-                if (userId === currentUser.id) {
-                    userLabel.textContent = normalizeUsername(newUsername);
+                if (userId === currentUser.id && newUsername) {
+                    userLabel.textContent = newUsername;
                 }
                 await loadAdminOverview();
             }
